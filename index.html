@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>雀神 AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1715;color:#f2f5ef;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:18px 14px 40px}
+h1{margin:8px 0;color:#e7c77b;font-size:27px}p{color:#aebdb5;font-size:13px;line-height:1.6}
+.card{background:#142622;border:1px solid #29443a;border-radius:15px;padding:14px;margin:14px 0}
+label{display:block;color:#b8c9bf;font-size:13px;margin:10px 0 6px}
+select,button{font:inherit}select{background:#0d1c18;color:white;border:1px solid #456153;border-radius:9px;padding:10px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:10px}
+.tile{background:#f5f0dc;color:#25372e;border:0;border-radius:7px;min-height:43px;font-size:14px;font-weight:700;padding:5px 1px}
+.tile:active{background:#e6c66d}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.action{border:0;border-radius:9px;padding:12px;background:#b58c43;color:#101812;font-weight:700}
+.secondary{background:#29443a;color:#edf4ee}
+.small{font-size:12px;color:#9fb2a7}
+.item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #29443a;font-size:14px}
+.pill{color:#e7c77b}
+#result{line-height:1.8;font-size:14px}
+</style>
+</head>
+<body>
+<h1>🀄 雀神 AI</h1>
+<p>广东推倒胡 · 牌局记录与剩余牌分析<br>本工具只根据你手动记录的公开信息计算，不读取微信内部画面或对手暗牌。</p>
+<div class="card">
+<strong>① 选择记录类型</strong>
+<label>记录内容</label>
+<select id="mode">
+<option value="self">我的手牌</option>
+<option value="discard">玩家打出的牌</option>
+<option value="meld">玩家碰、杠等公开牌</option>
+</select>
+<label>选择玩家</label>
+<select id="player">
+<option>我</option><option>上家</option><option>对家</option><option>下家</option>
+</select>
+<p class="small">先选择记录类型和玩家，再点击下面的麻将牌。</p>
+<strong>② 点击麻将牌进行记录</strong>
+<div id="tiles"></div>
+<div class="actions">
+<button class="action secondary" onclick="undo()">撤销上一步</button>
+<button class="action secondary" onclick="resetAll()">清空本局</button>
+</div>
+</div>
+<div class="card">
+<strong>③ 已记录信息</strong>
+<div id="records"></div>
+</div>
+<div class="card">
+<strong>④ 剩余牌分析</strong>
+<p>按每种牌最多4张计算，扣除你的手牌、已打出的牌及公开碰杠牌。</p>
+<div id="result">请先记录牌局信息。</div>
+<button class="action" style="width:100%;margin-top:12px" onclick="analyze()">重新计算剩余牌</button>
+</div>
+<p class="small">注意：这是基础记录原型。不同房间可能有不同牌池或特殊规则；未记录的牌会影响结果。剩余牌数量不等于对手持有该牌的概率，也不能确认对手暗牌。</p>
+<script>
+const suits=[
+['一万','二万','三万','四万','五万','六万','七万','八万','九万'],
+['一筒','二筒','三筒','四筒','五筒','六筒','七筒','八筒','九筒'],
+['一条','二条','三条','四条','五条','六条','七条','八条','九条'],
+['东风','南风','西风','北风','红中','发财','白板']
+];
+const all=suits.flat();
+let data={self:[],上家:[],对家:[],下家:[]};
+let history=[];
+const $=id=>document.getElementById(id);
+function renderTiles(){
+$('tiles').innerHTML='';
+suits.forEach((group,i)=>{
+const title=document.createElement('p');title.textContent=['万子','筒子','条子','字牌'][i];$('tiles').appendChild(title);
+const grid=document.createElement('div');grid.className='grid';
+group.forEach(t=>{const b=document.createElement('button');b.className='tile';b.textContent=t;b.onclick=()=>add(t);grid.appendChild(b)});
+$('tiles').appendChild(grid);
+});
+}
+function add(t){
+const mode=$('mode').value,player=$('player').value;
+const key=mode==='self'?'self':player;
+if(mode==='self'&&player!=='我'){alert('记录自己的手牌时，请选择“我”。');return}
+if(mode!=='self'&&player==='我'){alert('请为公开牌选择上家、对家或下家。');return}
+if(mode==='self'&&data.self.length>=14){alert('已记录14张手牌。如有特殊情况，请先检查规则。');return}
+if(mode!=='self'&&data[player].filter(x=>x.kind===mode).length>=30){alert('记录数量过多，请检查。');return}
+history.push({mode,key,t});
+if(mode==='self')data.self.push(t);else data[player].push({tile:t,kind:mode});
+render();
+}
+function undo(){
+const h=history.pop();if(!h)return;
+if(h.mode==='self')data.self.pop();else data[h.key].pop();
+render();
+}
+function resetAll(){if(!confirm('确定清空本局所有记录？'))return;data={self:[],上家:[],对家:[],下家:[]};history=[];render()}
+function counts(){
+const c=Object.fromEntries(all.map(t=>[t,4]));
+data.self.forEach(t=>c[t]--);
+['上家','对家','下家'].forEach(p=>data[p].forEach(x=>c[x.tile]--));
+return c;
+}
+function render(){
+const names=['上家','对家','下家'];
+let html='<div class="item"><span>我的手牌</span><span>'+data.self.length+' 张</span></div>';
+names.forEach(p=>{
+const d=data[p],dis=d.filter(x=>x.kind==='discard').length,meld=d.filter(x=>x.kind==='meld').length;
+html+='<div class="item"><span>'+p+'：打出 '+dis+' 张，公开碰杠牌 '+meld+' 张</span><span>'+d.length+' 张</span></div>';
+});
+$('records').innerHTML=html;
+analyze();
+}
+function analyze(){
+const c=counts();let total=0,html='';
+all.forEach(t=>{const n=Math.max(0,c[t]);total+=n;if(n>0)html+='<div class="item"><span>'+t+'</span><span class="pill">'+n+' 张未见</span></div>'});
+$('result').innerHTML='<p>未见牌总数：<b>'+total+'</b> 张（基于当前已录入信息）</p>'+html+'<p class="small">未见牌可能在牌墙或其他玩家手中。要进一步估算对手暗牌，需要记录完整牌局、摸牌顺序及准确的公开牌信息。</p>';
+}
+renderTiles();render();
+</script>
+</body>
+</html>
