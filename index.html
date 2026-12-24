@@ -1,56 +1,77 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>雀神 AI 2.0</title>
+<title>雀神 AI 3.0</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:18px 14px 45px;background:#0b1715;color:#f2f5ef;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
-h1{color:#e7c77b;margin:8px 0}p,.muted{color:#aebdb5;font-size:13px;line-height:1.6}
-.card{background:#142622;border:1px solid #29443a;border-radius:15px;padding:14px;margin:14px 0}
-label{display:block;color:#b8c9bf;font-size:13px;margin:10px 0 6px}
-select,button{font:inherit}select{background:#0d1c18;color:white;border:1px solid #456153;border-radius:9px;padding:10px;width:100%}
-.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:8px}
-.tile{background:#f5f0dc;color:#25372e;border:0;border-radius:7px;min-height:42px;font-size:13px;font-weight:700;padding:3px 0}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.btn{border:0;border-radius:9px;padding:12px;background:#b58c43;color:#101812;font-weight:700}
-.alt{background:#29443a;color:white}
-.item{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #29443a;font-size:13px}
-.pill{color:#e7c77b}.bar{height:7px;background:#29443a;border-radius:8px;overflow:hidden;margin-top:5px}.fill{height:100%;background:#d2ad60}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#0b1715;color:#f4f5ee;font-family:-apple-system,sans-serif}
+h1{color:#e7c77b}
+.card{background:#142622;border:1px solid #355044;border-radius:15px;padding:14px;margin:14px 0}
+button,select{padding:11px;border-radius:9px;border:0;font-size:14px}
+button{background:#c19a50;color:#101812;font-weight:bold}
+select{background:#263c34;color:white;width:100%}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.tile{background:#f5f0dc;color:#26372e;padding:10px 2px;font-size:12px}
+.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #355044}
+.muted{color:#a9b9af;font-size:12px;line-height:1.6}
+.bar{height:7px;background:#355044;border-radius:9px;margin:5px 0 12px}
+.fill{height:7px;background:#d2ad60;border-radius:9px}
 </style>
 </head>
 <body>
-<h1>🀄 雀神 AI 2.0</h1>
-<p>广东推倒胡 · 对手暗牌概率模拟<br>基于已记录的公开信息进行随机模拟，不读取微信内部画面。</p>
+<h1>🀄 雀神 AI 3.0</h1>
+<p class="muted">广东推倒胡 · 牌局识别辅助 · 概率分析</p>
+
 <div class="card">
-<b>① 记录牌局</b>
+<h3>① 导入牌桌截图</h3>
+<input id="photo" type="file" accept="image/*" style="width:100%">
+<img id="preview" style="display:none;width:100%;margin-top:12px;border-radius:10px">
+<p class="muted">导入后可以查看牌桌图片。当前版本不会自动识别牌面。</p>
+</div>
+
+<div class="card">
+<h3>② 记录麻将牌</h3>
 <label>记录类型</label>
 <select id="mode">
 <option value="self">我的手牌</option>
-<option value="discard">玩家打出的牌</option>
-<option value="meld">玩家公开的碰杠牌</option>
+<option value="discard">打出的牌</option>
+<option value="meld">碰杠公开牌</option>
 </select>
 <label>选择玩家</label>
-<select id="player"><option>我</option><option>上家</option><option>对家</option><option>下家</option></select>
+<select id="player">
+<option>我</option><option>上家</option>
+<option>对家</option><option>下家</option>
+</select>
 <div id="tiles"></div>
-<div class="actions"><button class="btn alt" onclick="undo()">撤销</button><button class="btn alt" onclick="resetAll()">清空本局</button></div>
+<button onclick="undo()" style="margin-top:12px">撤销上一步</button>
+<button onclick="resetGame()" style="margin-top:12px">清空牌局</button>
 </div>
+
 <div class="card">
-<b>② 已记录牌局</b>
+<h3>③ 牌局记录</h3>
 <div id="records"></div>
 </div>
+
 <div class="card">
-<b>③ 对手暗牌概率分析</b>
-<p>点击分析后，程序将随机分配未见牌，估算各牌在对手手中的频率。结果依赖记录完整度。</p>
+<h3>④ 对手暗牌概率模拟</h3>
 <label>模拟次数</label>
-<select id="runs"><option value="1000">1000 次</option><option value="3000" selected>3000 次</option><option value="5000">5000 次</option></select>
-<button class="btn" style="width:100%;margin-top:8px" onclick="analyze()">开始 AI 分析</button>
-<div id="result" style="margin-top:12px">等待牌局数据。</div>
+<select id="runs">
+<option value="1000">1000次</option>
+<option value="3000" selected>3000次</option>
+<option value="5000">5000次</option>
+</select>
+<button onclick="analyze()" style="width:100%;margin-top:12px">开始分析</button>
+<div id="result" class="muted">等待输入牌局数据</div>
 </div>
+
 <div class="card">
-<b>④ 使用说明</b>
-<p>记录自己的手牌、三家打出的牌和公开碰杠牌。每次摸牌、出牌后及时更新。模拟概率只表示在当前简化随机分配模型下的可能性，不代表对手真实持牌概率，也不是听牌概率或胡牌风险。</p>
+<h3>⑤ 危险牌分析</h3>
+<div id="danger" class="muted">完成牌局记录后进行分析。</div>
 </div>
+
 <script>
 const groups=[
 ['一万','二万','三万','四万','五万','六万','七万','八万','九万'],
@@ -61,73 +82,110 @@ const groups=[
 const all=groups.flat();
 let data={self:[],上家:[],对家:[],下家:[]},history=[];
 const $=id=>document.getElementById(id);
-function drawTiles(){
+
+$('photo').onchange=e=>{
+const f=e.target.files[0];
+if(!f)return;
+const img=$('preview');
+img.src=URL.createObjectURL(f);
+img.style.display='block';
+};
+
 groups.forEach((g,i)=>{
-let title=document.createElement('p');title.textContent=['万子','筒子','条子','字牌'][i];$('tiles').appendChild(title);
-let grid=document.createElement('div');grid.className='grid';
-g.forEach(t=>{let b=document.createElement('button');b.className='tile';b.textContent=t;b.onclick=()=>add(t);grid.appendChild(b)});
+let h=document.createElement('p');
+h.textContent=['万子','筒子','条子','字牌'][i];
+$('tiles').appendChild(h);
+let grid=document.createElement('div');
+grid.className='grid';
+g.forEach(t=>{
+let b=document.createElement('button');
+b.className='tile';
+b.textContent=t;
+b.onclick=()=>add(t);
+grid.appendChild(b);
+});
 $('tiles').appendChild(grid);
 });
-}
+
 function add(t){
 let m=$('mode').value,p=$('player').value;
-if(m==='self'&&p!=='我'){alert('自己的手牌请选择“我”');return}
-if(m!=='self'&&p==='我'){alert('公开牌请选择其他玩家');return}
-if(m==='self'&&data.self.length>=14){alert('最多先记录14张');return}
+if(m==='self'&&p!=='我'){alert('自己的手牌请选择我');return}
+if(m!=='self'&&p==='我'){alert('请选择其他玩家');return}
 history.push({m,p,t});
-if(m==='self')data.self.push(t);else data[p].push({tile:t,kind:m});
+if(m==='self')data.self.push(t);
+else data[p].push({tile:t,kind:m});
 render();
 }
+
 function undo(){
-let h=history.pop();if(!h)return;
-if(h.m==='self')data.self.pop();else data[h.p].pop();render();
+let h=history.pop();
+if(!h)return;
+if(h.m==='self')data.self.pop();
+else data[h.p].pop();
+render();
 }
-function resetAll(){
-if(!confirm('确定清空本局？'))return;
-data={self:[],上家:[],对家:[],下家:[]};history=[];render();
+
+function resetGame(){
+if(!confirm('清空全部记录？'))return;
+data={self:[],上家:[],对家:[],下家:[]};
+history=[];
+render();
 }
+
 function render(){
-let html='<div class="item"><span>我的手牌</span><span>'+data.self.length+'张</span></div>';
+let html='<div class="row"><span>我的手牌</span><b>'+data.self.length+'</b></div>';
 ['上家','对家','下家'].forEach(p=>{
-let d=data[p];html+='<div class="item"><span>'+p+'：打出 '+d.filter(x=>x.kind==='discard').length+'，公开牌 '+d.filter(x=>x.kind==='meld').length+'</span><span>'+d.length+'张</span></div>';
+html+='<div class="row"><span>'+p+'</span><b>'+data[p].length+'张公开记录</b></div>';
 });
-$('records').innerHTML=html;$('result').textContent='牌局已更新，等待分析。';
+$('records').innerHTML=html;
 }
+
 function shuffle(a){
-for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
 return a;
 }
+
 function analyze(){
-let counts=Object.fromEntries(all.map(t=>[t,4]));
-data.self.forEach(t=>counts[t]--);
-['上家','对家','下家'].forEach(p=>data[p].forEach(x=>counts[x.tile]--));
-let invalid=all.filter(t=>counts[t]<0);
-if(invalid.length){$('result').innerHTML='记录数量冲突：'+invalid.join('、')+'。请检查是否重复记录了公开牌。';return}
-let pool=[];all.forEach(t=>{for(let i=0;i<counts[t];i++)pool.push(t)});
+let c=Object.fromEntries(all.map(t=>[t,4]));
+data.self.forEach(t=>c[t]--);
+['上家','对家','下家'].forEach(p=>data[p].forEach(x=>c[x.tile]--));
+let bad=all.filter(t=>c[t]<0);
+if(bad.length){
+$('result').textContent='牌数冲突，请检查：'+bad.join('、');
+return;
+}
+let pool=[];
+all.forEach(t=>{for(let i=0;i<c[t];i++)pool.push(t)});
 let names=['上家','对家','下家'];
-let unknown=names.map(p=>({p,n:Math.max(0,13-data[p].filter(x=>x.kind==='meld').length)}));
-let totals=Object.fromEntries(names.map(p=>[p,Object.fromEntries(all.map(t=>[t,0]))]));
 let runs=Number($('runs').value);
+let totals={};
+names.forEach(p=>totals[p]=Object.fromEntries(all.map(t=>[t,0])));
 for(let r=0;r<runs;r++){
-let shuffled=shuffle(pool.slice()),offset=0;
-unknown.forEach(o=>{
-let hand=shuffled.slice(offset,offset+o.n);offset+=o.n;
-hand.forEach(t=>totals[o.p][t]++);
-});
-}
-let html='<p>模拟次数：'+runs+' 次。以下为简化模型的模拟频率。</p>';
+let a=shuffle(pool.slice()),offset=0;
 names.forEach(p=>{
-html+='<h3 style="color:#e7c77b">'+p+'可能持有的牌</h3>';
-let ranked=all.map(t=>({t,v:totals[p][t]/runs})).sort((a,b)=>b.v-a.v).slice(0,8);
-ranked.forEach(x=>{
-let pct=(x.v*100).toFixed(1);
-html+='<div class="item"><span>'+x.t+'</span><span>'+pct+'%</span></div><div class="bar"><div class="fill" style="width:'+Math.min(100,Number(pct))+'%"></div></div>';
+let meld=data[p].filter(x=>x.kind==='meld').length;
+let n=Math.max(0,13-meld);
+a.slice(offset,offset+n).forEach(t=>totals[p][t]++);
+offset+=n;
 });
-});
-html+='<p>注意：当前版本假设未见牌在牌墙及各家之间随机分配，未完整模拟摸牌、出牌选择、吃碰杠和玩家策略。因此这些数字是基准随机分配频率，不是可靠的实战预测。</p>';
-$('result').innerHTML=html;
 }
-drawTiles();render();
+let html='<p>模拟 '+runs+' 次，以下为随机分配频率：</p>';
+names.forEach(p=>{
+html+='<h3>'+p+'</h3>';
+all.map(t=>({t,v:totals[p][t]/runs}))
+.sort((a,b)=>b.v-a.v).slice(0,8).forEach(x=>{
+let v=x.v*100;
+html+='<div class="row"><span>'+x.t+'</span><b>'+v.toFixed(1)+'%</b></div><div class="bar"><div class="fill" style="width:'+v+'%"></div></div>';
+});
+});
+html+='<p>这是简化随机分配模型，不代表真实暗牌概率。没有模拟玩家的摸牌、舍牌选择和策略。</p>';
+$('result').innerHTML=html;
+$('danger').textContent='危险牌分析尚未接入可靠的听牌模型，不能将随机分配频率当作点炮概率。';
+}
+render();
 </script>
 </body>
 </html>
